@@ -12,6 +12,7 @@ class QuestionScreen extends ConsumerStatefulWidget {
 class _QuestionScreenState extends ConsumerState<QuestionScreen> {
   final answer = TextEditingController();
   bool saved = false;
+  bool saving = false;
   @override
   void dispose() {
     answer.dispose();
@@ -64,41 +65,50 @@ class _QuestionScreenState extends ConsumerState<QuestionScreen> {
             ),
             const SizedBox(height: 16),
             FilledButton(
-              onPressed: () async {
-                if (answer.text.trim().length < 3) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text(
-                        s.t(
-                          'Biraz daha anlatır mısın?',
-                          'Tell us a little more.',
-                        ),
-                      ),
-                    ),
-                  );
-                  return;
-                }
-                try {
-                  await ref
-                      .read(repositoryProvider)
-                      .saveAnswer(answer.text.trim());
-                  if (mounted) setState(() => saved = true);
-                } on UnsupportedError {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(
-                          s.t(
-                            'Günlük sorular bir sonraki aşamada canlıya bağlanacak.',
-                            'Daily questions will be connected in the next step.',
+              onPressed: saving
+                  ? null
+                  : () async {
+                      if (answer.text.trim().length < 3) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              s.t(
+                                'Biraz daha anlatır mısın?',
+                                'Tell us a little more.',
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                    );
-                  }
-                }
-              },
-              child: Text(s.t('Cevabımı sakla', 'Save my answer')),
+                        );
+                        return;
+                      }
+                      try {
+                        setState(() => saving = true);
+                        await ref
+                            .read(repositoryProvider)
+                            .saveAnswer(answer.text.trim());
+                        if (mounted) setState(() => saved = true);
+                      } catch (_) {
+                        if (context.mounted) {
+                          setState(() => saving = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                s.t(
+                                  'Cevabın kaydedilemedi. Lütfen tekrar dene.',
+                                  'Your answer could not be saved. Please try again.',
+                                ),
+                              ),
+                            ),
+                          );
+                        }
+                      }
+                    },
+              child: saving
+                  ? const SizedBox.square(
+                      dimension: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(s.t('Cevabımı sakla', 'Save my answer')),
             ),
           ] else
             Card(

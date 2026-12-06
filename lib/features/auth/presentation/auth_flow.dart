@@ -84,6 +84,25 @@ class WelcomeScreen extends ConsumerWidget {
                       height: 1.45,
                     ),
                   ),
+                  const SizedBox(height: 20),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _WelcomeFeature(
+                        icon: Icons.photo_library_outlined,
+                        label: s.t('Ortak anılar', 'Shared memories'),
+                      ),
+                      _WelcomeFeature(
+                        icon: Icons.event_outlined,
+                        label: s.t('Planlar', 'Plans'),
+                      ),
+                      _WelcomeFeature(
+                        icon: Icons.forum_outlined,
+                        label: s.t('Her gün bir soru', 'A daily question'),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 28),
                   FilledButton.icon(
                     style: FilledButton.styleFrom(
@@ -115,6 +134,37 @@ class WelcomeScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _WelcomeFeature extends StatelessWidget {
+  const _WelcomeFeature({required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .12),
+      border: Border.all(color: Colors.white.withValues(alpha: .16)),
+      borderRadius: BorderRadius.circular(99),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: Colors.white),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _DemoPill extends StatelessWidget {

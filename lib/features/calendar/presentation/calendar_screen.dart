@@ -97,46 +97,77 @@ class CalendarScreen extends ConsumerWidget {
     final s = AppStrings.of(context);
     final controller = TextEditingController();
     final form = GlobalKey<FormState>();
+    var saving = false;
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(s.t('Yeni etkinlik', 'New event')),
-        content: Form(
-          key: form,
-          child: TextFormField(
-            controller: controller,
-            decoration: InputDecoration(
-              labelText: s.t('Etkinlik adı', 'Event name'),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            title: Text(s.t('Yeni etkinlik', 'New event')),
+            content: Form(
+              key: form,
+              child: TextFormField(
+                controller: controller,
+                decoration: InputDecoration(
+                  labelText: s.t('Etkinlik adı', 'Event name'),
+                ),
+                validator: (v) => v == null || v.trim().isEmpty
+                    ? s.t('Bu alan gerekli', 'Required')
+                    : null,
+              ),
             ),
-            validator: (v) => v == null || v.trim().isEmpty
-                ? s.t('Bu alan gerekli', 'Required')
-                : null,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: Text(s.t('Vazgeç', 'Cancel')),
-          ),
-          FilledButton(
-            onPressed: () async {
-              if (!form.currentState!.validate()) return;
-              await ref
-                  .read(repositoryProvider)
-                  .addEvent(
-                    CoupleEvent(
-                      id: DateTime.now().toIso8601String(),
-                      title: controller.text.trim(),
-                      date: DateTime.now().add(const Duration(days: 7)),
-                      type: 'date',
-                    ),
-                  );
-              ref.invalidate(eventsProvider);
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: Text(s.t('Ekle', 'Add')),
-          ),
-        ],
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(s.t('Vazgeç', 'Cancel')),
+              ),
+              FilledButton(
+                onPressed: saving
+                    ? null
+                    : () async {
+                        if (!form.currentState!.validate()) return;
+                        setDialogState(() => saving = true);
+                        try {
+                          await ref
+                              .read(repositoryProvider)
+                              .addEvent(
+                                CoupleEvent(
+                                  id: DateTime.now().toIso8601String(),
+                                  title: controller.text.trim(),
+                                  date: DateTime.now().add(
+                                    const Duration(days: 7),
+                                  ),
+                                  type: 'date',
+                                ),
+                              );
+                          ref.invalidate(eventsProvider);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        } catch (_) {
+                          if (ctx.mounted) {
+                            setDialogState(() => saving = false);
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  s.t(
+                                    'Plan eklenemedi. Lütfen tekrar dene.',
+                                    'Could not add the plan. Please try again.',
+                                  ),
+                                ),
+                              ),
+                            );
+                          }
+                        }
+                      },
+                child: saving
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(s.t('Ekle', 'Add')),
+              ),
+            ],
+          );
+        },
       ),
     );
     controller.dispose();
